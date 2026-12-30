@@ -33,6 +33,7 @@ Luego visita `http://localhost:3000`.
 | `←` `→`   | Rotar nave |
 | `↑`       | Propulsar  |
 | `Espacio` | Disparar   |
+| `B`       | Detonar la Bomba Nova |
 
 ## Puntuación
 
@@ -49,3 +50,4 @@ Luego visita `http://localhost:3000`.
 - Partículas de explosión al destruir asteroides
 - Escudo temporal: aparece uno por nivel, dura 5 segundos y absorbe un impacto
 - Slow Motion: un asteroide grande por nivel lo suelta al ser destruido; durante 6 segundos los asteroides se mueven a la mitad de velocidad
+- Bomba Nova: ítem escaso que puede soltar cualquier asteroide al ser destruido (2 %); se guarda una sola, se conserva al perder una vida y, al detonarla, destruye todos los asteroides en pantalla sin dejar fragmentos
