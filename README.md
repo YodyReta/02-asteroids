@@ -48,3 +48,4 @@ Luego visita `http://localhost:3000`.
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides
 - Escudo temporal: aparece uno por nivel, dura 5 segundos y absorbe un impacto
+- Slow Motion: un asteroide grande por nivel lo suelta al ser destruido; durante 6 segundos los asteroides se mueven a la mitad de velocidad

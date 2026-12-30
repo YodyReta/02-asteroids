@@ -147,11 +147,21 @@ const SHIELD_RADIUS     = 25;  // rodea la nave completa (la nariz está a 20 px
 const SHIELD_HIT_GRACE  = 1;   // segundos de invencibilidad tras absorber un golpe
 const SHIELD_COLOR      = '#7dff8a';
 
+const SLOW_MOTION_DURATION = 6;    // segundos
+const SLOW_MOTION_FACTOR   = 0.5;  // fracción de la velocidad normal de los asteroides
+const SLOW_MOTION_COLOR    = '#c58bff';
+
+const POWER_UP_COLORS = {
+  triple: TRIPLE_SHOT_COLOR,
+  shield: SHIELD_COLOR,
+  slow:   SLOW_MOTION_COLOR,
+};
+
 class PowerUp {
   constructor(x, y, type) {
     this.x = x;
     this.y = y;
-    this.type = type;  // 'triple' | 'shield'
+    this.type = type;  // 'triple' | 'shield' | 'slow'
     const angle = rand(0, Math.PI * 2);
     const SPEED = 25;
     this.vx = Math.cos(angle) * SPEED;
@@ -174,7 +184,7 @@ class PowerUp {
 
     ctx.save();
     ctx.translate(this.x, this.y);
-    ctx.strokeStyle = this.type === 'shield' ? SHIELD_COLOR : TRIPLE_SHOT_COLOR;
+    ctx.strokeStyle = POWER_UP_COLORS[this.type];
     ctx.lineWidth   = 1.5;
     ctx.beginPath();
     ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
@@ -189,6 +199,11 @@ class PowerUp {
       ctx.lineTo( 0,  7);
       ctx.lineTo(-5,  1);
       ctx.closePath();
+    } else if (this.type === 'slow') {
+      // Manecillas de reloj; el círculo exterior hace de esfera
+      ctx.moveTo(0, -8);
+      ctx.lineTo(0,  0);
+      ctx.lineTo(5,  3);
     } else {
       // Tres líneas en abanico hacia arriba
       for (const offset of [-0.5, 0, 0.5]) {
@@ -208,6 +223,7 @@ class Ship {
     // Segundos restantes; fuera de reset() para conservarlos entre niveles
     this.tripleShot = 0;
     this.shield     = 0;
+    this.slowMotion = 0;
     this.reset();
   }
 
@@ -230,6 +246,7 @@ class Ship {
     if (this.shootCooldown > 0) this.shootCooldown -= dt;
     if (this.tripleShot    > 0) this.tripleShot    -= dt;
     if (this.shield        > 0) this.shield        -= dt;
+    if (this.slowMotion    > 0) this.slowMotion    -= dt;
 
     const ROT   = 3.5;   // rad/s
     const THRUST = 260;  // px/s²
@@ -349,6 +366,7 @@ class Particle {
 let ship, bullets, asteroids, particles, powerUps;
 let powerUpSpawned;  // el disparo triple aparece como máximo una vez por partida
 let shieldDropIn;    // asteroides por destruir hasta que aparezca el escudo del nivel
+let slowDropIn;      // asteroides grandes por destruir hasta que aparezca el slow motion del nivel
 let score, lives, level;
 let state;      // 'playing' | 'dead' | 'gameover'
 let deadTimer;
@@ -366,6 +384,8 @@ function spawnAsteroids(count) {
   // Un escudo por nivel, en una destrucción al azar. Cada asteroide grande equivale a
   // 7 destrucciones (1 + 2 + 4); se excluye la última porque termina el nivel.
   shieldDropIn = randInt(1, count * 7 - 1);
+  // Un slow motion por nivel, al destruir uno de los asteroides grandes al azar
+  slowDropIn = randInt(1, count);
 }
 
 function initGame() {
@@ -405,6 +425,7 @@ function destroyAsteroid(a) {
     powerUps.push(new PowerUp(a.x, a.y, 'triple'));
   }
   if (--shieldDropIn === 0) powerUps.push(new PowerUp(a.x, a.y, 'shield'));
+  if (a.size === 3 && --slowDropIn === 0) powerUps.push(new PowerUp(a.x, a.y, 'slow'));
   return a.split();
 }
 
@@ -412,6 +433,7 @@ function killShip() {
   explode(ship.x, ship.y, 14);
   ship.dead = true;
   ship.tripleShot = 0;
+  ship.slowMotion = 0;
   lives--;
   if (lives <= 0) {
     state = 'gameover';
@@ -448,7 +470,9 @@ function update(dt) {
 
   ship.update(dt);
   bullets.forEach(b => b.update(dt));
-  asteroids.forEach(a => a.update(dt));
+  // El slow motion solo frena a los asteroides
+  const asteroidDt = ship.slowMotion > 0 ? dt * SLOW_MOTION_FACTOR : dt;
+  asteroids.forEach(a => a.update(asteroidDt));
   particles.forEach(p => p.update(dt));
   powerUps.forEach(p => p.update(dt));
 
@@ -473,6 +497,7 @@ function update(dt) {
     if (!p.dead && dist(ship, p) < ship.radius + p.radius) {
       p.dead = true;
       if (p.type === 'shield') ship.shield = SHIELD_DURATION;
+      else if (p.type === 'slow') ship.slowMotion = SLOW_MOTION_DURATION;
       else ship.tripleShot = TRIPLE_SHOT_DURATION;
     }
   }
@@ -537,6 +562,10 @@ function drawHUD() {
   if (ship.shield > 0) {
     ctx.fillStyle = SHIELD_COLOR;
     ctx.fillText(`ESCUDO ${Math.ceil(ship.shield)}s`, 14, 70);
+  }
+  if (ship.slowMotion > 0) {
+    ctx.fillStyle = SLOW_MOTION_COLOR;
+    ctx.fillText(`LENTO ${Math.ceil(ship.slowMotion)}s`, 14, 92);
   }
 }
 
