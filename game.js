@@ -155,18 +155,25 @@ const NOVA_CHANCE         = 0.02;  // probabilidad de aparecer por asteroide des
 const NOVA_BLAST_DURATION = 0.6;   // segundos que dura la onda expansiva
 const NOVA_COLOR          = '#ffb347';
 
+const HYPER_CHANCE   = 0.25;   // probabilidad de aparecer por asteroide grande destruido
+const HYPER_DURATION = 8;      // segundos
+const HYPER_THRUST   = 1170;   // px/s² (4,5 veces la aceleración normal)
+const HYPER_DRAG     = 0.972;  // frena más que el normal para poder maniobrar; velocidad máxima ≈ el doble
+const HYPER_COLOR    = '#ff5fa2';
+
 const POWER_UP_COLORS = {
   triple: TRIPLE_SHOT_COLOR,
   shield: SHIELD_COLOR,
   slow:   SLOW_MOTION_COLOR,
   nova:   NOVA_COLOR,
+  hyper:  HYPER_COLOR,
 };
 
 class PowerUp {
   constructor(x, y, type) {
     this.x = x;
     this.y = y;
-    this.type = type;  // 'triple' | 'shield' | 'slow' | 'nova'
+    this.type = type;  // 'triple' | 'shield' | 'slow' | 'nova' | 'hyper'
     const angle = rand(0, Math.PI * 2);
     const SPEED = 25;
     this.vx = Math.cos(angle) * SPEED;
@@ -217,6 +224,13 @@ class PowerUp {
         ctx.moveTo(Math.cos(a) * 2, Math.sin(a) * 2);
         ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
       }
+    } else if (this.type === 'hyper') {
+      // Doble galón hacia arriba
+      for (const y of [-1, 6]) {
+        ctx.moveTo(-5, y);
+        ctx.lineTo( 0, y - 6);
+        ctx.lineTo( 5, y);
+      }
     } else {
       // Tres líneas en abanico hacia arriba
       for (const offset of [-0.5, 0, 0.5]) {
@@ -237,6 +251,7 @@ class Ship {
     this.tripleShot = 0;
     this.shield     = 0;
     this.slowMotion = 0;
+    this.hyper      = 0;
     this.nova       = false;  // bomba guardada; se conserva también al perder una vida
     this.reset();
   }
@@ -261,10 +276,11 @@ class Ship {
     if (this.tripleShot    > 0) this.tripleShot    -= dt;
     if (this.shield        > 0) this.shield        -= dt;
     if (this.slowMotion    > 0) this.slowMotion    -= dt;
+    if (this.hyper         > 0) this.hyper         -= dt;
 
     const ROT   = 3.5;   // rad/s
-    const THRUST = 260;  // px/s²
-    const DRAG   = 0.987;
+    const THRUST = this.hyper > 0 ? HYPER_THRUST : 260;  // px/s²
+    const DRAG   = this.hyper > 0 ? HYPER_DRAG   : 0.987;
 
     if (keys['ArrowLeft'])  this.angle -= ROT * dt;
     if (keys['ArrowRight']) this.angle += ROT * dt;
@@ -332,11 +348,12 @@ class Ship {
 
     // Llama del propulsor
     if (this.thrusting && Math.random() > 0.35) {
+      const hyper = this.hyper > 0;
       ctx.beginPath();
       ctx.moveTo(-8, -4);
-      ctx.lineTo(-8 - rand(6, 14), 0);
+      ctx.lineTo(-8 - (hyper ? rand(18, 32) : rand(6, 14)), 0);
       ctx.lineTo(-8,  4);
-      ctx.strokeStyle = 'rgba(255, 130, 0, 0.85)';
+      ctx.strokeStyle = hyper ? HYPER_COLOR : 'rgba(255, 130, 0, 0.85)';
       ctx.stroke();
     }
 
@@ -443,6 +460,9 @@ function destroyAsteroid(a) {
   }
   if (--shieldDropIn === 0) powerUps.push(new PowerUp(a.x, a.y, 'shield'));
   if (a.size === 3 && --slowDropIn === 0) powerUps.push(new PowerUp(a.x, a.y, 'slow'));
+  // Como máximo una hiperpropulsión en pantalla
+  if (a.size === 3 && !powerUps.some(p => p.type === 'hyper') && Math.random() < HYPER_CHANCE)
+    powerUps.push(new PowerUp(a.x, a.y, 'hyper'));
   // Solo una bomba a la vez, guardada o en pantalla
   if (!ship.nova && !powerUps.some(p => p.type === 'nova') && Math.random() < NOVA_CHANCE)
     powerUps.push(new PowerUp(a.x, a.y, 'nova'));
@@ -469,6 +489,7 @@ function killShip() {
   ship.dead = true;
   ship.tripleShot = 0;
   ship.slowMotion = 0;
+  ship.hyper      = 0;
   lives--;
   if (lives <= 0) {
     state = 'gameover';
@@ -543,6 +564,7 @@ function update(dt) {
       if (p.type === 'shield') ship.shield = SHIELD_DURATION;
       else if (p.type === 'slow') ship.slowMotion = SLOW_MOTION_DURATION;
       else if (p.type === 'nova') ship.nova = true;
+      else if (p.type === 'hyper') ship.hyper = HYPER_DURATION;
       else ship.tripleShot = TRIPLE_SHOT_DURATION;
     }
   }
@@ -615,6 +637,10 @@ function drawHUD() {
   if (ship.nova) {
     ctx.fillStyle = NOVA_COLOR;
     ctx.fillText('NOVA [B]', 14, 114);
+  }
+  if (ship.hyper > 0) {
+    ctx.fillStyle = HYPER_COLOR;
+    ctx.fillText(`HIPER ${Math.ceil(ship.hyper)}s`, 14, 136);
   }
 }
 
