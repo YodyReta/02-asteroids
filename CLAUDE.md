@@ -19,7 +19,7 @@ No hay build, linter ni tests; los cambios se verifican jugando en el navegador.
 ## Arquitectura
 
 - **Bucle**: `loop(ts)` → `update(dt)` → `draw()` con `requestAnimationFrame`. `dt` va en segundos y está limitado a 0.05; velocidades en px/s y temporizadores en segundos.
-- **Estado**: variables globales de `game.js` (`ship`, `bullets`, `asteroids`, `particles`, `powerUps`, `powerUpSpawned`, `score`, `lives`, `level`, `state`, `deadTimer`). `initGame()` reinicia todo; `nextLevel()` limpia balas y partículas, reposiciona la nave y genera `3 + level` asteroides (conserva a propósito `powerUps` y `ship.tripleShot`, porque el power-up sale como máximo una vez por partida). Una colección nueva debe contemplarse en ambas funciones, además de en `update()` y `draw()`.
+- **Estado**: variables globales de `game.js` (`ship`, `bullets`, `asteroids`, `particles`, `powerUps`, `powerUpSpawned`, `shieldDropIn`, `score`, `lives`, `level`, `state`, `deadTimer`). `initGame()` reinicia todo; `nextLevel()` limpia balas y partículas, reposiciona la nave y genera `3 + level` asteroides (conserva a propósito `powerUps`, `ship.tripleShot` y `ship.shield`). Una colección nueva debe contemplarse en ambas funciones, además de en `update()` y `draw()`.
 - **Máquina de estados** (`state`): `'playing'`, `'dead'` (2 s hasta reaparecer) y `'gameover'`. `update()` tiene una rama con retorno anticipado para `dead` y `gameover`, y cada una actualiza solo parte de las entidades: lo que deba seguir animándose en esos estados hay que añadirlo también allí.
 - **Entidades**: clases con `update(dt)` y `draw()`, sin clase base. Para eliminar una bala, asteroide o partícula se marca `dead = true` y `update()` la filtra después; no se quita del array durante la iteración.
 - **Tamaños de asteroide**: 1 = pequeño, 3 = grande; indexan `RADII`, `SPEEDS` y `POINTS` (el índice 0 no se usa).
@@ -30,4 +30,4 @@ No hay build, linter ni tests; los cambios se verifican jugando en el navegador.
 - El espacio es toroidal para el movimiento (`wrap`), pero `dist()` es euclídea simple: las colisiones no cruzan los bordes. Las partículas no se envuelven.
 - El `DRAG` de la nave se aplica por fotograma, no se escala con `dt`, por lo que la inercia depende de la tasa de refresco.
 - `W` y `H` en `game.js` deben coincidir con el `width` y `height` del canvas en `index.html`.
-- El único power-up es el disparo triple (`PowerUp`). El README menciona además una "estrella fugaz" que no existe en el código.
+- Hay dos power-ups (`PowerUp`, según `type`): `'triple'`, como máximo una vez por partida, y `'shield'`, exactamente uno por nivel (`spawnAsteroids()` sortea en `shieldDropIn` qué destrucción lo suelta). Toda destrucción de asteroide debe pasar por `destroyAsteroid()` para que esa cuenta sea correcta. El README menciona además una "estrella fugaz" que no existe en el código.
