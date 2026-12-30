@@ -10,6 +10,16 @@ const keys = {};
 const justPressed = {};
 const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'];
 
+window.addEventListener('keydown', e => {
+  if (GAME_KEYS.includes(e.code)) e.preventDefault();  // evita el scroll de la página
+  if (!keys[e.code]) justPressed[e.code] = true;       // ignora la autorrepetición
+  keys[e.code] = true;
+});
+
+window.addEventListener('keyup', e => {
+  keys[e.code] = false;
+});
+
 function pressed(code) {
   const val = justPressed[code];
   justPressed[code] = false;
